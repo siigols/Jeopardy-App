@@ -6,6 +6,7 @@
 .overlay {
   position: fixed;
   inset: 0;
+  overflow-y: auto;
   /* The overlay is dark in *both* themes, so the theme's ink and veil tokens
      would render dark-on-dark in light mode. Re-bind them here once and every
      descendant (all eight question displays) inherits the dark-ground set. */
