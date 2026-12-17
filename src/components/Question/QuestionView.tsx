@@ -7,6 +7,8 @@ import MultipleChoiceDisplay from './MultipleChoiceDisplay'
 import HigherLowerDisplay from './HigherLowerDisplay'
 import OverUnderDisplay from './OverUnderDisplay'
 import styles from './QuestionView.module.css'
+import FireworksScene from '../Backgrounds/FireworksScene'
+import newYearStyles from '../NewYear/NewYear.module.css'
 import SimpleQuestionDisplay from './SimpleQuestionDisplay'
 import StepByStepDisplay from './StepByStepDisplay'
 import TenableDisplay from './TenableDisplay'
@@ -38,6 +40,8 @@ interface Props {
    */
   previewMode?: boolean
   onClose?: () => void
+  /** New Year party mode: fireworks behind the question and a volley on reveal. */
+  party?: boolean
 }
 
 export default function QuestionView({
@@ -48,6 +52,7 @@ export default function QuestionView({
   onAward,
   previewMode = false,
   onClose,
+  party = false,
 }: Props) {
   const [revealed, setReveal] = useState(false)
   const [tenableRevealedCount, setTenableRevealedCount] = useState(0)
@@ -244,9 +249,11 @@ export default function QuestionView({
 
   return (
     <div
-      className={`${styles.overlay}${buzzerWinner ? ` ${styles.buzzed}` : ''}`}
+      className={`${styles.overlay}${buzzerWinner ? ` ${styles.buzzed}` : ''}${party ? ` ${newYearStyles.questionParty}` : ''}`}
       style={buzzerWinner ? ({ '--team-color': buzzerWinner.color } as CSSProperties) : undefined}
     >
+      {party && <FireworksScene variant="question" />}
+      {party && revealed && <FireworksScene variant="pop" />}
       {buzzerWinner && (
         <div className={styles.buzzerLabel}>
           {buzzerWinner.name} bezzerwizzet!

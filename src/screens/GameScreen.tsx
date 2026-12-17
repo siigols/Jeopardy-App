@@ -10,6 +10,10 @@ import type { Game, Team, Tile } from '../types/game'
 import type { TeamInfo } from '../types/socket-events'
 import { loadGameState, saveGameState } from '../utils/sessionStore'
 import styles from './GameScreen.module.css'
+import newYearStyles from '../components/NewYear/NewYear.module.css'
+import ClickSparkles from '../components/NewYear/ClickSparkles'
+import MidnightCountdown from '../components/NewYear/MidnightCountdown'
+import { isNewYearTheme } from '../components/NewYear/newYear'
 import { teamColor } from '../data/teams'
 
 interface Props {
@@ -169,6 +173,7 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
 
   // The football class only compensates for the trophy image's height.
   const isFootball = game.theme?.decorations === 'football'
+  const isNewYear = isNewYearTheme(game.theme)
 
   const sessionTeams = teams.map((team, index) => ({
     name: team.name,
@@ -177,12 +182,17 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
   }))
 
   return (
-    <div className={`${styles.screen} ${isFootball ? styles.footballScreen : ''}`} style={themeStyle}>
+    <div
+      className={`${styles.screen} ${isFootball ? styles.footballScreen : ''} ${isNewYear ? newYearStyles.party : ''}`}
+      style={themeStyle}
+    >
       <BoardBackground id={game.theme?.decorations} image={game.theme?.backgroundImage} />
+      {isNewYear && <ClickSparkles />}
       <header className={styles.topBar}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{game.title}</h1>
           <div className={styles.controls}>
+            {isNewYear && <MidnightCountdown />}
             <button
               className={styles.iconBtn}
               onMouseEnter={playHover}
@@ -211,7 +221,7 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
               <span className={styles.buzzDot} aria-hidden>{usedBuzzes.includes(index) ? '○' : '●'}</span>
               <span className={styles.teamName}>{team.name}</span>
               <button className={styles.adjBtn} onMouseEnter={playHover} onClick={() => handleAdjust(team.id, -100)} aria-label="trekk fra">−</button>
-              <span key={team.score} className={styles.teamScore}>{team.score}</span>
+              <span key={team.score} className={styles.teamScore} data-score>{team.score}</span>
               <button className={styles.adjBtn} onMouseEnter={playHover} onClick={() => handleAdjust(team.id, 100)} aria-label="legg til">+</button>
             </div>
           ))}
@@ -244,6 +254,7 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
           buzzerWinner={buzzerWinner}
           onAward={handleAward}
           onClose={closeQuestion}
+          party={isNewYear}
         />
       )}
     </div>

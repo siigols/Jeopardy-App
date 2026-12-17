@@ -6,6 +6,10 @@ import { useSounds } from '../../hooks/useSounds'
 import type { Game, Tile } from '../../types/game'
 import ImageCheckPanel from './ImageCheckPanel'
 import styles from './BoardPreview.module.css'
+import newYearStyles from '../NewYear/NewYear.module.css'
+import ClickSparkles from '../NewYear/ClickSparkles'
+import MidnightCountdown from '../NewYear/MidnightCountdown'
+import { isNewYearTheme } from '../NewYear/newYear'
 
 interface Props {
   game: Game
@@ -75,10 +79,15 @@ export default function BoardPreview({ game, filledCount, totalCount, onClose }:
   )
 
   const isFootball = game.theme?.decorations === 'football'
+  const isNewYear = isNewYearTheme(game.theme)
 
   return (
-    <div className={`${styles.overlay} ${isFootball ? styles.football : ''}`} style={themeStyle}>
+    <div
+      className={`${styles.overlay} ${isFootball ? styles.football : ''} ${isNewYear ? newYearStyles.party : ''}`}
+      style={themeStyle}
+    >
       <BoardBackground id={game.theme?.decorations} image={game.theme?.backgroundImage} />
+      {isNewYear && <ClickSparkles />}
 
       <header className={styles.topBar}>
         <div className={styles.titles}>
@@ -90,6 +99,7 @@ export default function BoardPreview({ game, filledCount, totalCount, onClose }:
         </div>
 
         <div className={styles.controls}>
+          {isNewYear && <MidnightCountdown />}
           <button
             className={`${styles.btn} ${showImages ? styles.btnActive : ''}`}
             onMouseEnter={playHover}
@@ -139,6 +149,7 @@ export default function BoardPreview({ game, filledCount, totalCount, onClose }:
           tile={activeTile}
           previewMode
           onClose={closeQuestion}
+          party={isNewYear}
         />
       )}
     </div>

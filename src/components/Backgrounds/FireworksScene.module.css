@@ -1,0 +1,148 @@
+.root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* One-off shows (reveal pop, midnight finale) play over everything in their
+   stacking context, question text included. */
+.over {
+  z-index: 300;
+}
+
+/* Inside an open question the sky sits under the text and buttons: a negative
+   z-index paints above the overlay's background but below its content. */
+.behind {
+  z-index: -1;
+}
+
+/* Play each piece once and leave it on its hidden last frame. */
+.once .rocket,
+.once .flash,
+.once .fall,
+.once .spark {
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+/* Translucent, so the board's own --color-bg still shows through. */
+.wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(255, 190, 90, 0.16), transparent 55%),
+    radial-gradient(ellipse at 15% 10%, rgba(120, 90, 255, 0.16), transparent 50%),
+    radial-gradient(ellipse at 85% 15%, rgba(255, 90, 170, 0.12), transparent 50%);
+}
+
+.star {
+  position: absolute;
+  color: #fff6d6;
+  line-height: 1;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50%      { opacity: 0.85; transform: scale(1.1); }
+}
+
+/* Every part of a burst shares one cycle (--dur) and one offset (--delay):
+   0-28% the rocket climbs, at 28% it bursts, sparks fade out by ~75%. */
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.rocket,
+.flash,
+.fall,
+.spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation-duration: var(--dur);
+  animation-delay: var(--delay);
+  animation-iteration-count: infinite;
+  /* Hold the 0% frame (hidden) while a finale rocket waits for its delay. */
+  animation-fill-mode: backwards;
+}
+
+.rocket {
+  width: 3px;
+  height: 22px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fff, var(--c) 40%, transparent);
+  box-shadow: 0 0 8px var(--c);
+  animation-name: rocket;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+}
+
+@keyframes rocket {
+  0%        { transform: translateY(var(--rise)); opacity: 0; }
+  4%        { opacity: 1; }
+  27%       { transform: translateY(0); opacity: 1; }
+  28%, 100% { transform: translateY(0); opacity: 0; }
+}
+
+.flash {
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--c) 25%, transparent 65%);
+  animation-name: flash;
+  animation-timing-function: ease-out;
+}
+
+@keyframes flash {
+  0%, 27%   { transform: scale(0); opacity: 0; }
+  29%       { transform: scale(1); opacity: 0.9; }
+  40%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* Gravity: the whole ring sags while it spreads. */
+.fall {
+  animation-name: gravity;
+  animation-timing-function: ease-in;
+}
+
+@keyframes gravity {
+  0%, 28% { transform: translateY(0); }
+  80%     { transform: translateY(38px); }
+  100%    { transform: translateY(38px); }
+}
+
+.spark {
+  width: 12px;
+  height: 3px;
+  margin: -1.5px 0 0 -6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--c) 40%, #fff);
+  box-shadow: 0 0 6px var(--c), 0 0 12px var(--c);
+  animation-name: spark;
+  animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+
+@keyframes spark {
+  0%, 28%   { transform: rotate(var(--a)) translateX(0) scaleX(0.3); opacity: 0; }
+  30%       { opacity: 1; }
+  55%       { opacity: 0.9; }
+  76%, 100% { transform: rotate(var(--a)) translateX(var(--r)) scaleX(1); opacity: 0; }
+}
+
+/* No rockets for reduced motion: just the wash and a still starfield. */
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+
+  .star {
+    animation: none;
+    opacity: 0.5;
+  }
+}

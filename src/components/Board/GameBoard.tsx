@@ -26,6 +26,7 @@ export default function GameBoard({ categories, onTileClick, theme, isSeen }: Pr
           <div
             key={ci}
             className={styles.header}
+            data-cat-header
             style={{ background: c.header } as React.CSSProperties}
           >
             {cat.name}

@@ -1,10 +1,11 @@
 import type { BoardBackgroundId } from '../../types/game'
 import FootballDecorations from '../FootballDecorations'
 import EmojiScene, { type SceneConfig } from './EmojiScene'
+import FireworksScene from './FireworksScene'
 import styles from './EmojiScene.module.css'
 import photoStyles from './BoardBackground.module.css'
 
-/** Scene parameters per background id. 'football' and 'none' are handled separately. */
+/** Scene parameters per background id. 'football', 'fyrverkeri' and 'none' are handled separately. */
 const SCENES: Record<'stjerner' | 'konfetti' | 'sno' | 'bobler', SceneConfig> = {
   stjerner: {
     symbols: ['✦', '✧', '⋆', '·', '✨'],
@@ -64,6 +65,7 @@ interface Props {
 export default function BoardBackground({ id, image }: Props) {
   const scene =
     id === 'football' ? <FootballDecorations />
+    : id === 'fyrverkeri' ? <FireworksScene />
     : id === undefined || id === 'none' ? null
     : <EmojiScene config={SCENES[id]} />
 

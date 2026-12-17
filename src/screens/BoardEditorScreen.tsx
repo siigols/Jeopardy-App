@@ -22,6 +22,8 @@ import {
 import type { HigherLowerEditorTile, RichTileDraft, TileDraft, TimelineEditorEvent } from '../components/BoardEditor/types'
 import { BOARD_BACKGROUNDS, DEFAULT_BOARD_BACKGROUND_ID, isBoardBackgroundId } from '../data/boardBackgrounds'
 import { BOARD_THEMES, DEFAULT_BOARD_THEME_ID, getBoardTheme } from '../data/boardThemes'
+import newYearStyles from '../components/NewYear/NewYear.module.css'
+import { NEW_YEAR_THEME_ID } from '../components/NewYear/newYear'
 import { draftToGame } from '../utils/draftToGame'
 import {
   BFB_MAX_WORDS,
@@ -877,10 +879,17 @@ export default function BoardEditorScreen({ mode }: Props) {
                   key={preset.id}
                   type="button"
                   aria-pressed={selected}
-                  className={`${styles.themeCard} ${selected ? styles.themeCardActive : ''}`}
+                  className={`${styles.themeCard} ${selected ? styles.themeCardActive : ''} ${preset.id === NEW_YEAR_THEME_ID ? `${newYearStyles.partyCard} ${newYearStyles.partyCardCompact}` : ''}`}
                   onMouseEnter={playHover}
                   onClick={() => {
-                    setDraft(prev => ({ ...prev, themeId: preset.id }))
+                    setDraft(prev => ({
+                      ...prev,
+                      themeId: preset.id,
+                      // Nyttår comes with fireworks, unless a scene was already picked.
+                      ...(preset.id === NEW_YEAR_THEME_ID && prev.backgroundId === 'none'
+                        ? { backgroundId: 'fyrverkeri' as const }
+                        : {}),
+                    }))
                   }}
                 >
                   <span className={styles.themeSwatches}>

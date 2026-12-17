@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { BoardSummary, LoadedGame } from '../types/game'
 import { DEFAULT_CATEGORY_COLORS } from '../data/boardThemes'
+import newYearStyles from '../components/NewYear/NewYear.module.css'
+import { isNewYearTheme } from '../components/NewYear/newYear'
 import { useSounds } from '../hooks/useSounds'
 import { clearEditCode, loadEditCode, saveEditCode } from '../utils/editCode'
 import { Input } from '../components/ui'
@@ -130,7 +132,10 @@ export default function BoardSelectScreen({ boards, onSelect, onCopied }: Props)
           const busy = copyingId === board.id
           const error = copyError?.id === board.id ? copyError.message : null
           return (
-            <div key={board.id} className={styles.card}>
+            <div
+              key={board.id}
+              className={`${styles.card} ${isNewYearTheme(board.theme) ? newYearStyles.partyCard : ''}`}
+            >
               <button
                 className={styles.cardMain}
                 onMouseEnter={playHover}
