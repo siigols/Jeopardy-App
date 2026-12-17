@@ -24,6 +24,7 @@ export default function QuestionTile({ tile, tileBg, tileHover, onClick, seen = 
   return (
     <button
       className={`${styles.tile} ${tile.answered ? styles.answered : ''} ${seen && !tile.answered ? styles.seen : ''}`}
+      data-tile
       onClick={onClick}
       disabled={tile.answered}
       aria-label={tile.answered ? 'Besvart' : `${stepTitle || `${spokenLabel} poeng`}${seen ? ', sjekket' : ''}`}

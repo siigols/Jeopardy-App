@@ -19,6 +19,7 @@ export const BOARD_BACKGROUNDS: BoardBackgroundPreset[] = [
   { id: 'konfetti', name: 'Konfetti', preview: '🎉' },
   { id: 'sno', name: 'Snø', preview: '❄️' },
   { id: 'bobler', name: 'Bobler', preview: '🫧' },
+  { id: 'fyrverkeri', name: 'Fyrverkeri', preview: '🎆' },
 ]
 
 export const DEFAULT_BOARD_BACKGROUND_ID: BoardBackgroundId = 'none'

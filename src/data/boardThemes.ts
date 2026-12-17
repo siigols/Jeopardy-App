@@ -215,6 +215,26 @@ export const BOARD_THEMES: BoardThemePreset[] = [
       ],
     },
   },
+  {
+    // Midnight blues and plums with champagne gold, for New Year's Eve boards.
+    // Pairs with the 'fyrverkeri' background scene.
+    id: 'nyttar',
+    name: 'Nyttår',
+    theme: {
+      id: 'nyttar',
+      accent: '#ffd86b',
+      bg: '#06061a',
+      categoryColors: [
+        { tile: '#141a5c', hover: '#1c237d', header: '#0d113d' },
+        { tile: '#4a1666', hover: '#611d86', header: '#310f44' },
+        { tile: '#6b5110', hover: '#8c6a15', header: '#47360a' },
+        { tile: '#6e1236', hover: '#8f1846', header: '#4a0c24' },
+        { tile: '#0f4560', hover: '#145a7d', header: '#0a2e40' },
+        { tile: '#2f2f52', hover: '#3e3e6c', header: '#1f1f36' },
+        { tile: '#5c1a5c', hover: '#7a2279', header: '#3d113d' },
+      ],
+    },
+  },
 ]
 
 export const DEFAULT_BOARD_THEME_ID = 'classic'

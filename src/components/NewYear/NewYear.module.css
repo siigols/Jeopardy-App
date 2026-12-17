@@ -1,0 +1,380 @@
+/* ── New Year party mode ─────────────────────────────────
+   `.party` goes on the game screen's root when the board uses the Nyttår theme
+   or the fireworks scene. The board's own elements live in other CSS modules,
+   so they are reached through data attributes (data-tile, data-cat-header,
+   data-score) rather than their hashed class names. */
+
+.party {
+  --ny-gold: #ffd86b;
+  --ny-gold-deep: #e0a92e;
+  --ny-glow: rgba(255, 216, 107, 0.55);
+  --ny-glitter: linear-gradient(
+    110deg,
+    #fff3c4 0%,
+    var(--ny-gold) 25%,
+    #ffffff 45%,
+    var(--ny-gold-deep) 65%,
+    #fff3c4 100%
+  );
+}
+
+/* Title: shimmering champagne lettering with a sparkle on each side. */
+.party header h1 {
+  background: var(--ny-glitter);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nyShimmer 5s linear infinite;
+  filter: drop-shadow(0 0 10px rgba(255, 216, 107, 0.35));
+}
+
+.party header h1::before,
+.party header h1::after {
+  content: '✨';
+  -webkit-text-fill-color: initial;
+  margin: 0 0.35em;
+  display: inline-block;
+  animation: nyTwinkle 2.4s ease-in-out infinite;
+}
+
+.party header h1::after {
+  animation-delay: -1.2s;
+}
+
+/* Tiles: gold piping, glitter numbers, a light sweep and a glow on hover. */
+.party :global([data-tile]):not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 216, 107, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    var(--shadow-tile);
+}
+
+.party :global([data-tile]) > span:first-child {
+  background: var(--ny-glitter);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: nyShimmer 4s linear infinite;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+}
+
+.party :global([data-tile])::before {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -60%;
+  width: 45%;
+  transform: skewX(-20deg) translateX(0);
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.45), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.party :global([data-tile]):hover:not(:disabled) {
+  box-shadow:
+    0 0 0 2px var(--ny-gold),
+    0 0 24px var(--ny-glow),
+    0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.party :global([data-tile]):hover:not(:disabled)::before {
+  animation: nySweep 0.9s ease-out;
+}
+
+/* Category headers: a glittering gold rule along the bottom. */
+.party :global([data-cat-header]) {
+  position: relative;
+  text-shadow: 0 0 12px rgba(255, 216, 107, 0.35);
+}
+
+.party :global([data-cat-header])::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ny-glitter);
+  background-size: 250% 100%;
+  animation: nyShimmer 3s linear infinite;
+  box-shadow: 0 0 8px var(--ny-glow);
+}
+
+/* Scores glow like embers. */
+.party :global([data-score]) {
+  color: var(--ny-gold);
+  text-shadow: 0 0 10px var(--ny-glow);
+}
+
+/* Every button: a champagne halo on hover and a springy pop on press. */
+.party button:not([data-tile]):not(:disabled) {
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.2s ease;
+}
+
+.party button:not([data-tile]):not(:disabled):hover {
+  box-shadow:
+    0 0 0 1px var(--ny-gold),
+    0 0 16px var(--ny-glow);
+  filter: brightness(1.15);
+}
+
+.party header button:not(:disabled):hover {
+  transform: translateY(-1px) rotate(-6deg) scale(1.08);
+}
+
+.party button:not([data-tile]):not(:disabled):active {
+  transform: scale(0.88);
+  box-shadow: 0 0 26px var(--ny-gold);
+}
+
+@keyframes nyShimmer {
+  from { background-position: 100% 0; }
+  to   { background-position: -150% 0; }
+}
+
+@keyframes nyTwinkle {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.55; }
+  50%      { transform: scale(1.15) rotate(20deg); opacity: 1; }
+}
+
+@keyframes nySweep {
+  0%   { opacity: 0; transform: skewX(-20deg) translateX(0); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: skewX(-20deg) translateX(420%); }
+}
+
+/* ── Inside an open question ────────────────────────── */
+/* A glittering gold frame just inside the edge, under the text and over the
+   fireworks' backdrop. Drawn on a pseudo-element so it doesn't fight the
+   buzzer's blinking box-shadow on the overlay itself; the mask cuts out the
+   middle so only the 2px border shows. */
+.questionParty::before {
+  content: '';
+  position: fixed;
+  inset: 14px;
+  z-index: -1;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background: linear-gradient(110deg, #fff3c4, #ffd86b 25%, #c59bff 45%, #ff6fb5 60%, #ffd86b 80%, #fff3c4)
+    border-box;
+  background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.6;
+  box-shadow: 0 0 24px rgba(255, 216, 107, 0.25);
+  animation: nyFrame 6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes nyFrame {
+  from { background-position: 0% 0; }
+  to   { background-position: 300% 0; }
+}
+
+/* ── Click sparkles ──────────────────────────────────── */
+.sparkleLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 400;
+}
+
+.sparkle {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.sparkleRing {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  box-shadow: 0 0 12px var(--c);
+  animation: nyRing 0.6s ease-out forwards;
+}
+
+.sparkleDot {
+  position: absolute;
+  width: 8px;
+  height: 2.5px;
+  margin: -1.25px 0 0 -4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--c), #fff);
+  box-shadow: 0 0 6px var(--c);
+  animation: nySpark 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes nyRing {
+  from { transform: scale(0.2); opacity: 1; }
+  to   { transform: scale(1.3); opacity: 0; }
+}
+
+@keyframes nySpark {
+  0%   { transform: rotate(var(--a)) translateX(4px); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(44px) translateY(6px); opacity: 0; }
+}
+
+/* ── Midnight countdown chip ─────────────────────────── */
+.countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  border: 1px solid rgba(255, 216, 107, 0.55);
+  background: linear-gradient(135deg, rgba(255, 216, 107, 0.16), rgba(197, 155, 255, 0.16));
+  color: #fff3c4;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.countdownTime {
+  font-variant-numeric: tabular-nums;
+}
+
+.countdownYear {
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: #ffd86b;
+  color: #1a1030;
+  font-size: var(--fs-xs);
+}
+
+/* The last minute: the chip throbs in time with the seconds. */
+.countdownFinal {
+  animation: nyThrob 1s ease-in-out infinite;
+}
+
+@keyframes nyThrob {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 216, 107, 0); }
+  50%      { transform: scale(1.1); box-shadow: 0 0 24px rgba(255, 216, 107, 0.8); }
+}
+
+/* ── Finale banner ───────────────────────────────────── */
+.finaleBanner {
+  position: fixed;
+  inset: 0;
+  z-index: 310;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  text-align: center;
+  animation: nyBannerOut 7s ease-in forwards;
+}
+
+.finaleHello {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  font-weight: var(--fw-bold);
+  color: #fff;
+  text-shadow: 0 0 24px rgba(255, 216, 107, 0.9), 0 4px 18px rgba(0, 0, 0, 0.6);
+  animation: nyBannerIn 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.finaleYear {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 18vw, 14rem);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  background: linear-gradient(
+    110deg,
+    #fff3c4 0%,
+    #ffd86b 25%,
+    #ffffff 45%,
+    #e0a92e 65%,
+    #fff3c4 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 30px rgba(255, 216, 107, 0.7));
+  animation:
+    nyBannerIn 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both,
+    nyShimmer 2.5s linear infinite;
+}
+
+@keyframes nyBannerIn {
+  from { transform: scale(0.3) translateY(30px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes nyBannerOut {
+  0%, 85% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+/* ── Board selection & editor: Nyttår cards sparkle ──── */
+.partyCard {
+  position: relative;
+  border-color: rgba(255, 216, 107, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(255, 216, 107, 0.25), 0 0 22px rgba(255, 216, 107, 0.18);
+  overflow: hidden;
+}
+
+.partyCard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 216, 107, 0.16), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(197, 155, 255, 0.16), transparent 30%),
+    radial-gradient(circle at 70% 90%, rgba(255, 111, 181, 0.12), transparent 35%);
+  pointer-events: none;
+}
+
+.partyCard::after {
+  content: '🎆';
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 1.1rem;
+  pointer-events: none;
+  animation: nyTwinkle 2.6s ease-in-out infinite;
+}
+
+/* Small picker cards: the glow without the corner badge, which would cover the swatches. */
+.partyCardCompact::after {
+  display: none;
+}
+
+.partyCard:hover {
+  box-shadow: 0 0 0 1px var(--ny-gold, #ffd86b), 0 0 30px rgba(255, 216, 107, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party header h1,
+  .party header h1::before,
+  .party header h1::after,
+  .party :global([data-tile]) > span:first-child,
+  .party :global([data-tile])::before,
+  .party :global([data-cat-header])::after,
+  .questionParty::before,
+  .partyCard::after,
+  .countdownFinal,
+  .finaleBanner,
+  .finaleHello,
+  .finaleYear {
+    animation: none !important;
+  }
+}

@@ -157,7 +157,7 @@ export interface CategoryColor {
  * in src/data/boardBackgrounds.ts; the union is here so that module can import
  * it without a cycle.
  */
-export type BoardBackgroundId = 'none' | 'football' | 'stjerner' | 'konfetti' | 'sno' | 'bobler'
+export type BoardBackgroundId = 'none' | 'football' | 'stjerner' | 'konfetti' | 'sno' | 'bobler' | 'fyrverkeri'
 
 export interface GameTheme {
   /** Id of the preset this theme came from, so the editor can re-select it. */
