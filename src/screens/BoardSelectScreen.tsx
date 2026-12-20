@@ -48,6 +48,8 @@ function CopyIcon() {
   )
 }
 
+const MAX_CHIPS = 4
+
 interface Props {
   boards: BoardSummary[]
   onSelect: (id: number) => void
@@ -66,6 +68,7 @@ export default function BoardSelectScreen({ boards, onSelect, onCopied }: Props)
   // which would lose the user's place in the list.
   const [codePrompt, setCodePrompt] = useState<number | null>(null)
   const [code, setCode] = useState('')
+  const [query, setQuery] = useState('')
 
   const copyBoard = useCallback(
     async (boardId: number, editCode: string | null) => {
@@ -111,45 +114,75 @@ export default function BoardSelectScreen({ boards, onSelect, onCopied }: Props)
     void copyBoard(boardId, code)
   }
 
+  const q = query.trim().toLowerCase()
+  const visible = q
+    ? boards.filter(
+        b =>
+          b.title.toLowerCase().includes(q) ||
+          b.description?.toLowerCase().includes(q) ||
+          b.categories.some(c => c.name.toLowerCase().includes(q)),
+      )
+    : boards
+
   return (
     <div className={styles.screen}>
-      <h1 className={styles.title}>Jeopardy!</h1>
-      <p className={styles.subtitle}>Velg brett</p>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Jeopardy!</h1>
+        <p className={styles.subtitle}>Velg brett</p>
+      </header>
 
-      <div className={styles.actions}>
+      <div className={styles.toolbar}>
+        <Input
+          className={styles.search}
+          type="search"
+          placeholder="Søk etter brett eller kategori…"
+          aria-label="Søk etter brett"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+        />
+        <span className={styles.count}>
+          {q ? `${visible.length} av ${boards.length}` : `${boards.length}`} brett
+        </span>
         <button
           className={styles.newBtn}
           onMouseEnter={playHover}
           onClick={() => navigate('/boards/new')}
         >
-          Ny tavle
+          + Ny tavle
         </button>
       </div>
 
+      {visible.length === 0 && (
+        <p className={styles.empty}>
+          {boards.length === 0 ? 'Ingen brett ennå. Lag ditt første!' : 'Ingen brett passer søket.'}
+        </p>
+      )}
+
       <div className={styles.grid}>
-        {boards.map(board => {
-          const colors = board.theme?.categoryColors ?? []
+        {visible.map(board => {
+          const themeColors = board.theme?.categoryColors ?? []
+          const colors = themeColors.length ? themeColors : DEFAULT_CATEGORY_COLORS
           const busy = copyingId === board.id
           const error = copyError?.id === board.id ? copyError.message : null
+          const shownCats = board.categories.slice(0, MAX_CHIPS)
+          const hiddenCats = board.categories.length - shownCats.length
           return (
             <div
               key={board.id}
               className={`${styles.card} ${isNewYearTheme(board.theme) ? newYearStyles.partyCard : ''}`}
             >
+              <div className={styles.strip} aria-hidden="true">
+                {colors.slice(0, Math.max(board.categories.length, 1)).map((c, j) => (
+                  <span key={j} style={{ background: c.tile }} />
+                ))}
+              </div>
+
               <button
                 className={styles.cardMain}
                 onMouseEnter={playHover}
                 onClick={() => onSelect(board.id)}
+                title={board.title}
               >
-                <div className={styles.swatches}>
-                  {colors.slice(0, 5).map((c, j) => (
-                    <div key={j} className={styles.swatch} style={{ background: c.tile }} />
-                  ))}
-                  {colors.length === 0 && DEFAULT_CATEGORY_COLORS.slice(0, 5).map((c, j) => (
-                    <div key={j} className={styles.swatch} style={{ background: c.tile }} />
-                  ))}
-                </div>
-
                 <h2 className={styles.cardTitle}>{board.title}</h2>
 
                 {board.description && (
@@ -157,16 +190,17 @@ export default function BoardSelectScreen({ boards, onSelect, onCopied }: Props)
                 )}
 
                 <div className={styles.categories}>
-                  {board.categories.map((cat, j) => (
+                  {shownCats.map((cat, j) => (
                     <span key={j} className={styles.catChip}>{cat.name}</span>
                   ))}
+                  {hiddenCats > 0 && (
+                    <span className={`${styles.catChip} ${styles.catMore}`}>+{hiddenCats}</span>
+                  )}
                 </div>
-
-                <p className={styles.meta}>
-                  {board.categories.length} kategorier
-                </p>
               </button>
 
+              <div className={styles.footer}>
+                <span className={styles.meta}>{board.categories.length} kategorier</span>
               {board.editable && (
                 <div className={styles.cardActions}>
                   <button
@@ -196,6 +230,7 @@ export default function BoardSelectScreen({ boards, onSelect, onCopied }: Props)
                   </button>
                 </div>
               )}
+              </div>
 
               {(codePrompt === board.id || error) && (
                 <div className={styles.cardNotice}>
