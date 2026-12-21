@@ -40,6 +40,7 @@ import {
   STEP_COUNT,
   TENABLE_ITEM_COUNT,
   TIMELINE_EVENT_COUNT,
+  ESTIMATE_QUIZ_COUNT,
   parseYouTubeUrl,
   youTubeWatchUrl,
 } from '../types/game'
@@ -187,6 +188,15 @@ function contentToTile(content: QuestionContent): TileDraft {
           year: content.events[i] ? String(content.events[i].year) : '',
         })),
       }
+    case 'estimateQuiz':
+      return {
+        type: 'estimateQuiz',
+        title: content.title ?? '',
+        questions: Array.from({ length: ESTIMATE_QUIZ_COUNT }, (_, i) => ({
+          question: content.questions[i]?.question ?? '',
+          answer: content.questions[i] ? String(content.questions[i].answer) : '',
+        })),
+      }
     default:
       // Image-based types can't be authored here; the board is blocked anyway.
       return { type: null }
@@ -313,6 +323,18 @@ function tileToPayload(tile: TileDraft): BoardTileDraft {
         events: tile.events.map(toEvent),
       }
     }
+    case 'estimateQuiz': {
+      const title = tile.title.trim()
+      // Bad numbers are blocked by validateDraft before we ever get here.
+      return {
+        type: 'estimateQuiz',
+        ...(title ? { title } : {}),
+        questions: tile.questions.map(q => ({
+          question: q.question.trim(),
+          answer: parseHlNumber(q.answer) ?? Number.NaN,
+        })),
+      }
+    }
   }
 }
 
@@ -435,6 +457,14 @@ function validateTile(tile: TileDraft): string | null {
       }
       return null
     }
+    case 'estimateQuiz': {
+      for (let i = 0; i < tile.questions.length; i++) {
+        const q = tile.questions[i]
+        if (!q.question.trim()) return `Spørrerunde, spørsmål ${i + 1} mangler tekst.`
+        if (parseHlNumber(q.answer) === null) return `Spørrerunde, spørsmål ${i + 1} mangler et gyldig tallsvar.`
+      }
+      return null
+    }
   }
 }
 
@@ -489,6 +519,10 @@ function tileSummary(tile: RichTileDraft): string {
     case 'timeline': {
       const done = tile.events.filter(e => e.label.trim() && e.year.trim()).length
       return `Plasser hendelsen · ${done}/${TIMELINE_EVENT_COUNT}`
+    }
+    case 'estimateQuiz': {
+      const done = tile.questions.filter(q => q.question.trim() && q.answer.trim()).length
+      return `Spørrerunde · ${done}/${ESTIMATE_QUIZ_COUNT}`
     }
   }
 }

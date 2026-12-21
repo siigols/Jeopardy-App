@@ -35,6 +35,7 @@ function contentImages(content: QuestionContent): { url: string; role: string }[
     case 'beatForBeat':
     case 'stepByStep':
     case 'timeline':
+    case 'estimateQuiz':
       return []
   }
 }

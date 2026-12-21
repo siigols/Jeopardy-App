@@ -51,12 +51,31 @@ export interface TiebreakPhoneState {
   answers: TiebreakAnswer[] | null
 }
 
+/**
+ * A Spørrerunde in progress. Broadcast to the whole room on every change, so it
+ * never carries any team's answers until the host reveals them.
+ */
+export interface QuizPublicState {
+  /** Counts up per round so a late submit can't land in a newer one. */
+  id: number
+  count: number
+  /** Index of the question on the TV, or -1 before the first one is shown. */
+  current: number
+  question: string | null
+  /** Teams that have answered the current question. */
+  submitted: number[]
+  phase: 'collecting' | 'revealed'
+  /** answers[teamIndex][questionIndex]; null until revealed. */
+  answers: (number | null)[][] | null
+}
+
 export interface ServerToClientEvents {
   'question-opened': () => void
   'question-closed': () => void
   'buzzed': (winner: TeamInfo) => void
   /** Indices of teams that have spent their one buzz in the current round. */
   'buzz-state': (data: { used: number[] }) => void
+  'quiz-state': (state: QuizPublicState | null) => void
   'tiebreak-started': (data: { round: number; participants: number[]; question: string }) => void
   /** Who has answered — indices only. See TiebreakPhoneState on why not values. */
   'tiebreak-progress': (data: { round: number; submitted: number[] }) => void
@@ -78,6 +97,9 @@ export interface ClientToServerEvents {
       buzzer: TeamInfo | null
       used: number[]
       tiebreak: TiebreakPhoneState | null
+      quiz: QuizPublicState | null
+      /** This team's answer to the quiz question currently shown, if any. */
+      quizOwnValue: number | null
     }) => void
   ) => void
   'question-open': (data: { code: string }) => void
@@ -105,4 +127,16 @@ export interface ClientToServerEvents {
   'tiebreak-reveal': (data: { code: string }) => void
   /** Host-only: drops the round, releasing phones back to the buzzer. */
   'tiebreak-end': (data: { code: string }) => void
+  /** Host-only: starts a Spørrerunde with `count` questions. */
+  'quiz-start': (data: { code: string; count: number }) => void
+  /** Host-only: puts question `index` on every phone. */
+  'quiz-show': (data: { code: string; index: number; question: string }) => void
+  'quiz-submit': (
+    data: { code: string; id: number; index: number; teamIndex: number; value: number },
+    ack: (res: { ok: boolean }) => void
+  ) => void
+  /** Host-only: closes answering and broadcasts every team's answers. */
+  'quiz-reveal': (data: { code: string }) => void
+  /** Host-only: drops the round, releasing phones back to the buzzer. */
+  'quiz-end': (data: { code: string }) => void
 }

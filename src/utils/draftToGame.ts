@@ -73,6 +73,12 @@ function tileContent(tile: BoardDraft['categories'][number]['tiles'][number]): Q
         ...(tile.title !== undefined ? { title: tile.title } : {}),
         events: tile.events,
       }
+    case 'estimateQuiz':
+      return {
+        type: 'estimateQuiz',
+        ...(tile.title !== undefined ? { title: tile.title } : {}),
+        questions: tile.questions,
+      }
     case 'simple':
       return { type: 'simple', question: tile.question, answer: tile.answer, ...imageFields(tile) }
   }

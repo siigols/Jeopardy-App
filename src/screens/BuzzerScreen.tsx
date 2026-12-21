@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useSound } from 'react-sounds'
 import { useSocket } from '../hooks/useSocket'
 import TiebreakScreen from './TiebreakScreen'
-import type { TeamInfo, TiebreakPhoneState } from '../types/socket-events'
+import QuizScreen from './QuizScreen'
+import type { QuizPublicState, TeamInfo, TiebreakPhoneState } from '../types/socket-events'
 import styles from './BuzzerScreen.module.css'
 
 type BuzzerState = 'connecting' | 'waiting' | 'ready' | 'won' | 'lost' | 'spent'
@@ -24,6 +25,9 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
    * up to BuzzerApp would mean a second connection or hoisting the socket out.
    */
   const [tiebreak, setTiebreak] = useState<TiebreakPhoneState | null>(null)
+  /** The live Spørrerunde, plus this team's answer to the question on screen. */
+  const [quiz, setQuiz] = useState<QuizPublicState | null>(null)
+  const [quizOwn, setQuizOwn] = useState<{ key: string; value: number } | null>(null)
   // Mirror the server's view. Refs because the socket listeners are registered
   // once and must read the current values, not the ones in their closure.
   const spent = useRef(false)
@@ -47,6 +51,12 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
         // The ack is the whole resync, so a phone reloading mid-tiebreak comes
         // straight back to the screen it left.
         setTiebreak(res.tiebreak)
+        setQuiz(res.quiz)
+        setQuizOwn(
+          res.quiz && res.quizOwnValue !== null
+            ? { key: `${res.quiz.id}:${res.quiz.current}`, value: res.quizOwnValue }
+            : null
+        )
         if (res.buzzer) {
           setWinner(res.buzzer)
           setState(res.buzzer.index === teamIndex ? 'won' : 'lost')
@@ -112,6 +122,10 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
       setTiebreak(null)
     })
 
+    socket.on('quiz-state', state => {
+      setQuiz(state)
+    })
+
     socket.on('buzz-state', ({ used }) => {
       spent.current = used.includes(teamIndex)
       // The won/lost result of the current question stays on screen until the
@@ -130,6 +144,7 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
       socket.off('tiebreak-progress')
       socket.off('tiebreak-revealed')
       socket.off('tiebreak-ended')
+      socket.off('quiz-state')
       socket.off('connect', join)
     }
   }, [socket, sessionCode, teamIndex])
@@ -160,6 +175,17 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
     })
   }
 
+  function handleQuizSubmit(value: number): Promise<boolean> {
+    if (!quiz || quiz.current < 0) return Promise.resolve(false)
+    const { id, current } = quiz
+    return new Promise(resolve => {
+      socket.emit('quiz-submit', { code: sessionCode, id, index: current, teamIndex, value }, res => {
+        if (res.ok) setQuizOwn({ key: `${id}:${current}`, value })
+        resolve(res.ok)
+      })
+    })
+  }
+
   const bgStyle = {
     '--team-color': teamColor,
   } as CSSProperties
@@ -182,6 +208,20 @@ export default function BuzzerScreen({ sessionCode, teamIndex }: Props) {
         teamIndex={teamIndex}
         state={tiebreak}
         onSubmit={handleTiebreakSubmit}
+      />
+    )
+  }
+
+  if (quiz) {
+    const key = `${quiz.id}:${quiz.current}`
+    return (
+      <QuizScreen
+        teamName={teamName}
+        teamColor={teamColor}
+        teamIndex={teamIndex}
+        state={quiz}
+        ownValue={quizOwn?.key === key ? quizOwn.value : null}
+        onSubmit={handleQuizSubmit}
       />
     )
   }

@@ -1,7 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useSounds } from '../../hooks/useSounds'
 import { HL_POINTS_PER_COMPARISON, TIMELINE_POINTS_PER_EVENT, higherLowerComparisons, type QuestionType, type Team, type Tile } from '../../types/game'
-import type { TeamInfo } from '../../types/socket-events'
+import type { QuizPublicState, TeamInfo } from '../../types/socket-events'
+import EstimateQuizDisplay from './EstimateQuizDisplay'
+import { rankQuiz } from './estimateQuiz'
 import BeatForBeatDisplay from './BeatForBeatDisplay'
 import MultipleChoiceDisplay from './MultipleChoiceDisplay'
 import HigherLowerDisplay from './HigherLowerDisplay'
@@ -42,6 +44,12 @@ interface Props {
   onClose?: () => void
   /** New Year party mode: fireworks behind the question and a volley on reveal. */
   party?: boolean
+  /** Spørrerunde wiring to the phones. Omitted in preview, which steps through locally. */
+  quiz?: {
+    state: QuizPublicState | null
+    show: (index: number, question: string) => void
+    reveal: () => void
+  }
 }
 
 export default function QuestionView({
@@ -53,6 +61,7 @@ export default function QuestionView({
   previewMode = false,
   onClose,
   party = false,
+  quiz,
 }: Props) {
   const [revealed, setReveal] = useState(false)
   const [tenableRevealedCount, setTenableRevealedCount] = useState(0)
@@ -62,7 +71,18 @@ export default function QuestionView({
   const [timelineData, setTimelineData] = useState<{ tile: Tile | null; correct: number }>({ tile: null, correct: 0 })
   const [stepData, setStepData] = useState<{ tile: Tile | null; shown: number }>({ tile: null, shown: 0 })
   const [manualPointsData, setManualPointsData] = useState<{ tile: Tile | null; value: string }>({ tile: null, value: '' })
+  const [quizLocal, setQuizLocal] = useState(-1)
   const { playAward, playSkip, playHover } = useSounds()
+  const quizCount = tile.content.type === 'estimateQuiz' ? tile.content.questions.length : 0
+  const quizCurrent = quiz ? (quiz.state?.current ?? -1) : quizLocal
+  const quizTeams = teams.map((team, index) => ({ index, name: team.name, color: teamColors[team.id] ?? '#888' }))
+  const quizWinners =
+    revealed && tile.content.type === 'estimateQuiz' && quiz?.state?.answers
+      ? (() => {
+          const ranked = rankQuiz(tile.content, quiz.state.answers, quizTeams)
+          return ranked.filter(r => r.average === ranked[0]?.average).map(r => r.team.name)
+        })()
+      : []
 
   // Auto-reset selected points when tile changes
   const selectedTenablePoints = selectedTenableData.tile === tile ? selectedTenableData.points : null
@@ -96,6 +116,18 @@ export default function QuestionView({
   }, [tile.content, revealed, tenableAutoRevealActive, tenableRevealedCount])
 
   function handleReveal() {
+    if (tile.content.type === 'estimateQuiz') {
+      const next = quizCurrent + 1
+      if (next < quizCount) {
+        if (quiz) quiz.show(next, tile.content.questions[next].question)
+        else setQuizLocal(next)
+        return
+      }
+      quiz?.reveal()
+      setReveal(true)
+      return
+    }
+
     if (tile.content.type === 'stepByStep') {
       const next = stepsShown + 1
       setStepData({ tile, shown: next })
@@ -209,6 +241,16 @@ export default function QuestionView({
             onCorrectCount={count => setTimelineData({ tile, correct: count })}
           />
         )
+      case 'estimateQuiz':
+        return (
+          <EstimateQuizDisplay
+            content={tile.content}
+            current={quizCurrent}
+            state={quiz?.state ?? null}
+            teams={quizTeams}
+            revealed={revealed}
+          />
+        )
       default:
         return <p>Ukjent spørsmålstype</p>
     }
@@ -225,7 +267,11 @@ export default function QuestionView({
         ? tenableAutoRevealActive
           ? 'Avslører...'
           : 'Start avsløring'
-        : tile.content.type === 'stepByStep'
+        : tile.content.type === 'estimateQuiz'
+          ? quizCurrent + 1 < quizCount
+            ? `Vis spørsmål ${quizCurrent + 2}`
+            : 'Vis resultat'
+          : tile.content.type === 'stepByStep'
           ? `Vis ${stepsShown % 2 === 0 ? 'spørsmål' : 'svar'} ${Math.floor(stepsShown / 2) + 1}`
           : REVEAL_LABELS[tile.content.type] ?? 'Vis svar'}
     </button>
@@ -294,6 +340,11 @@ export default function QuestionView({
                   ))}
                 </div>
               </>
+            )}
+            {quizWinners.length > 0 && (
+              <p className={styles.awardLabel}>
+                Lavest snittavvik: {quizWinners.join(', ')}
+              </p>
             )}
             {tile.content.type === 'timeline' && (
               <p className={styles.awardLabel}>

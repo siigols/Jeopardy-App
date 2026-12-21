@@ -1,4 +1,4 @@
-export type QuestionType = 'simple' | 'overUnder' | 'yearCountryImage' | 'tenable' | 'multipleChoice' | 'higherLower' | 'beatForBeat' | 'stepByStep' | 'timeline'
+export type QuestionType = 'simple' | 'overUnder' | 'yearCountryImage' | 'tenable' | 'multipleChoice' | 'higherLower' | 'beatForBeat' | 'stepByStep' | 'timeline' | 'estimateQuiz'
 
 export interface SimpleQuestion {
   type: 'simple'
@@ -133,7 +133,23 @@ export interface TimelineQuestion {
   events: TimelineEvent[]
 }
 
-export type QuestionContent = SimpleQuestion | OverUnderQuestion | YearCountryImageQuestion | TenableQuestion | MultipleChoiceQuestion | HigherLowerQuestion | BeatForBeatQuestion | StepByStepQuestion | TimelineQuestion
+export interface EstimateQuizItem {
+  question: string
+  answer: number
+}
+
+/**
+ * Spørrerunde: {ESTIMATE_QUIZ_COUNT} numeric questions shown one at a time on the
+ * TV. Every team answers each one on its phone at the same time. When all are
+ * done, teams are ranked by their average percentage deviation from the answers.
+ */
+export interface EstimateQuizQuestion {
+  type: 'estimateQuiz'
+  title?: string
+  questions: EstimateQuizItem[]
+}
+
+export type QuestionContent = SimpleQuestion | OverUnderQuestion | YearCountryImageQuestion | TenableQuestion | MultipleChoiceQuestion | HigherLowerQuestion | BeatForBeatQuestion | StepByStepQuestion | TimelineQuestion | EstimateQuizQuestion
 
 export interface Tile {
   points: number
@@ -206,6 +222,7 @@ export const EDITABLE_QUESTION_TYPES = [
   'beatForBeat',
   'stepByStep',
   'timeline',
+  'estimateQuiz',
 ] as const satisfies readonly BoardTileDraft['type'][]
 export type EditableQuestionType = BoardTileDraft['type']
 
@@ -222,6 +239,20 @@ export const STEP_COUNT = 4
 export const TIMELINE_EVENT_COUNT = 5
 /** Points per correctly placed event in a Plasser hendelsen tile. */
 export const TIMELINE_POINTS_PER_EVENT = 100
+/** Number of questions in a Spørrerunde tile. */
+export const ESTIMATE_QUIZ_COUNT = 5
+
+/**
+ * One team's deviation from a Spørrerunde answer, in percent. A missing answer
+ * counts as 100 %. When the correct answer is 0 there is no ratio to take, so the
+ * absolute difference is used as the percentage instead.
+ */
+export function estimateDeviation(guess: number | null, correct: number): number {
+  if (guess === null) return 100
+  const diff = Math.abs(guess - correct)
+  return correct === 0 ? diff * 100 : (diff / Math.abs(correct)) * 100
+}
+
 /** Year bounds for timeline events. */
 export const TIMELINE_YEAR_MIN = -100000
 export const TIMELINE_YEAR_MAX = 10000
@@ -409,6 +440,12 @@ export interface TimelineTileDraft {
   events: TimelineEvent[]
 }
 
+export interface EstimateQuizTileDraft {
+  type: 'estimateQuiz'
+  title?: string
+  questions: EstimateQuizItem[]
+}
+
 /** A single editor tile on the wire. Tagged union, chosen per tile. */
 export type BoardTileDraft =
   | SimpleTileDraft
@@ -418,6 +455,7 @@ export type BoardTileDraft =
   | BeatForBeatTileDraft
   | StepByStepTileDraft
   | TimelineTileDraft
+  | EstimateQuizTileDraft
 
 /** The minimal wire shape the board editor POSTs to /api/boards. */
 export interface BoardDraft {
@@ -473,7 +511,7 @@ export function higherLowerComparisons(content: QuestionContent): number {
  * burn a team's one buzz for the round.
  */
 export function buzzerEnabledForType(type: QuestionType): boolean {
-  return type !== 'higherLower' && type !== 'beatForBeat'
+  return type !== 'higherLower' && type !== 'beatForBeat' && type !== 'estimateQuiz'
 }
 
 /**

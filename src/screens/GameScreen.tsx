@@ -5,9 +5,9 @@ import QuestionView from '../components/Question/QuestionView'
 import SessionPanel from '../components/SessionPanel/SessionPanel'
 import { useSocket } from '../hooks/useSocket'
 import { useSounds } from '../hooks/useSounds'
-import { buzzerEnabledForType } from '../types/game'
+import { ESTIMATE_QUIZ_COUNT, buzzerEnabledForType } from '../types/game'
 import type { Game, Team, Tile } from '../types/game'
-import type { TeamInfo } from '../types/socket-events'
+import type { QuizPublicState, TeamInfo } from '../types/socket-events'
 import { loadGameState, saveGameState } from '../utils/sessionStore'
 import styles from './GameScreen.module.css'
 import newYearStyles from '../components/NewYear/NewYear.module.css'
@@ -42,6 +42,8 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
   /** Team indices that have spent their one buzz this round, mirrored from the server. */
   const [usedBuzzes, setUsedBuzzes] = useState<number[]>([])
   const [showBuzzerPanel, setShowBuzzerPanel] = useState(false)
+  /** The live Spørrerunde, mirrored from the server. */
+  const [quizState, setQuizState] = useState<QuizPublicState | null>(null)
   const { playOpen, playHover } = useSounds()
   const socket = useSocket()
 
@@ -86,7 +88,12 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
       setUsedBuzzes(used)
     })
 
+    socket.on('quiz-state', state => {
+      setQuizState(state)
+    })
+
     return () => {
+      socket.off('quiz-state')
       socket.off('buzzed')
       socket.off('buzz-state')
       socket.off('connect', register)
@@ -106,6 +113,13 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
       buzzerEnabledForType(tile.content.type) ? 'question-open' : 'question-close',
       { code: sessionCode },
     )
+    // Always drop a leftover Spørrerunde (e.g. one orphaned by a host reload)
+    // so phones are never stuck on it, then start a fresh one if this is one.
+    setQuizState(null)
+    socket.emit('quiz-end', { code: sessionCode })
+    if (tile.content.type === 'estimateQuiz') {
+      socket.emit('quiz-start', { code: sessionCode, count: tile.content.questions.length || ESTIMATE_QUIZ_COUNT })
+    }
   }
 
   /**
@@ -117,6 +131,7 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
     setActive(null)
     setBuzzerWinner(null)
     socket.emit('question-close', { code: sessionCode })
+    socket.emit('quiz-end', { code: sessionCode })
   }, [socket, sessionCode])
 
   // Esc backs out of an open question. Unlike the preview's two-level Esc, it
@@ -151,6 +166,7 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
     setCategories(nextCategories)
     setBuzzerWinner(null)
     socket.emit('question-close', { code: sessionCode })
+    socket.emit('quiz-end', { code: sessionCode })
 
     const gameComplete = nextCategories.every(cat => cat.tiles.every(t => t.answered))
     if (gameComplete) {
@@ -255,6 +271,11 @@ export default function GameScreen({ game, teams: initialTeams, sessionCode, the
           onAward={handleAward}
           onClose={closeQuestion}
           party={isNewYear}
+          quiz={{
+            state: quizState,
+            show: (index, question) => socket.emit('quiz-show', { code: sessionCode, index, question }),
+            reveal: () => socket.emit('quiz-reveal', { code: sessionCode }),
+          }}
         />
       )}
     </div>

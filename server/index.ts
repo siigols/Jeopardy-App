@@ -19,6 +19,13 @@ import {
   endTiebreak,
   tiebreakHostState,
   tiebreakPhoneState,
+  startQuiz,
+  showQuizQuestion,
+  submitQuiz,
+  revealQuiz,
+  endQuiz,
+  quizPublicState,
+  quizOwnValue,
 } from './session.js'
 import {
   getAllBoards,
@@ -303,7 +310,7 @@ io.on('connection', socket => {
   socket.on('join-buzzer', ({ code, teamIndex }, ack) => {
     const session = getSession(code)
     if (!session) {
-      ack({ teamName: '?', teamColor: '#888', questionOpen: false, buzzer: null, used: [], tiebreak: null })
+      ack({ teamName: '?', teamColor: '#888', questionOpen: false, buzzer: null, used: [], tiebreak: null, quiz: null, quizOwnValue: null })
       return
     }
     socket.join(code)
@@ -318,6 +325,8 @@ io.on('connection', socket => {
       buzzer: session.buzzer,
       used: [...session.usedBuzzes],
       tiebreak: tiebreakPhoneState(session, teamIndex),
+      quiz: quizPublicState(code),
+      quizOwnValue: quizOwnValue(code, teamIndex),
     })
   })
 
@@ -386,6 +395,29 @@ io.on('connection', socket => {
   socket.on('tiebreak-end', ({ code }) => {
     endTiebreak(code)
     io.to(code).emit('tiebreak-ended')
+  })
+
+  socket.on('quiz-start', ({ code, count }) => {
+    if (startQuiz(code, count)) io.to(code).emit('quiz-state', quizPublicState(code))
+  })
+
+  socket.on('quiz-show', ({ code, index, question }) => {
+    if (showQuizQuestion(code, index, question)) io.to(code).emit('quiz-state', quizPublicState(code))
+  })
+
+  socket.on('quiz-submit', ({ code, id, index, teamIndex, value }, ack) => {
+    const ok = submitQuiz(code, id, index, teamIndex, value)
+    ack({ ok })
+    if (ok) io.to(code).emit('quiz-state', quizPublicState(code))
+  })
+
+  socket.on('quiz-reveal', ({ code }) => {
+    if (revealQuiz(code)) io.to(code).emit('quiz-state', quizPublicState(code))
+  })
+
+  socket.on('quiz-end', ({ code }) => {
+    endQuiz(code)
+    io.to(code).emit('quiz-state', null)
   })
 })
 
