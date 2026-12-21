@@ -14,6 +14,7 @@ import {
   STEP_COUNT,
   TENABLE_ITEM_COUNT,
   TIMELINE_EVENT_COUNT,
+  ESTIMATE_QUIZ_COUNT,
 } from '../src/types/game.js'
 import { DEFAULT_BOARD_THEME_ID, getBoardTheme } from '../src/data/boardThemes.js'
 import { draftToGame } from '../src/utils/draftToGame.js'
@@ -160,6 +161,9 @@ export function boardIsEditable(game: Game): boolean {
       if (content.type === 'timeline') {
         // Older tiles had 4 events plus an anchor; the editor pads them to the current count.
         return Array.isArray(content.events) && content.events.length >= 1 && content.events.length <= TIMELINE_EVENT_COUNT
+      }
+      if (content.type === 'estimateQuiz') {
+        return Array.isArray(content.questions) && content.questions.length === ESTIMATE_QUIZ_COUNT
       }
       if (content.type === 'beatForBeat') {
         const words: unknown = content.words

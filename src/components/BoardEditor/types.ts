@@ -1,5 +1,6 @@
 import {
   BFB_MAX_WORDS,
+  ESTIMATE_QUIZ_COUNT,
   HL_MIN_ITEMS,
   MAX_LABEL_TEXT,
   MAX_OPTION_TEXT,
@@ -66,6 +67,18 @@ export interface TimelineEditorTile {
   events: TimelineEditorEvent[]
 }
 
+/** One Spørrerunde row while editing: the answer is kept as typed until `toPayload`. */
+export interface EstimateQuizEditorItem {
+  question: string
+  answer: string
+}
+
+export interface EstimateQuizEditorTile {
+  type: 'estimateQuiz'
+  title: string
+  questions: EstimateQuizEditorItem[]
+}
+
 /** A whole year (negative for BC) within the allowed range, or null. */
 export function parseTimelineYear(raw: string): number | null {
   const text = raw.trim()
@@ -104,6 +117,7 @@ export type RichTileDraft =
   | TenableTileDraft
   | StepByStepEditorTile
   | TimelineEditorTile
+  | EstimateQuizEditorTile
   | MultipleChoiceTileDraft
   | HigherLowerEditorTile
   | BeatForBeatEditorTile
@@ -152,6 +166,7 @@ export const TYPE_LABELS: Record<EditableQuestionType, string> = {
   beatForBeat: 'Beat for Beat',
   stepByStep: 'Steg for steg',
   timeline: 'Plasser hendelsen',
+  estimateQuiz: 'Spørrerunde',
 }
 
 /** Builds a fresh, empty tile of the given type. */
@@ -187,6 +202,12 @@ export function makeEmptyTile(type: EditableQuestionType): TileDraft {
         type: 'timeline',
         title: '',
         events: Array.from({ length: TIMELINE_EVENT_COUNT }, () => ({ label: '', year: '' })),
+      }
+    case 'estimateQuiz':
+      return {
+        type: 'estimateQuiz',
+        title: '',
+        questions: Array.from({ length: ESTIMATE_QUIZ_COUNT }, () => ({ question: '', answer: '' })),
       }
   }
 }
@@ -252,6 +273,8 @@ export function tileIsEmpty(tile: TileDraft): boolean {
         !tile.title.trim() &&
         tile.events.every(e => !e.label.trim() && !e.year.trim())
       )
+    case 'estimateQuiz':
+      return !tile.title.trim() && tile.questions.every(q => !q.question.trim() && !q.answer.trim())
   }
 }
 
@@ -293,5 +316,7 @@ export function tileIsFilled(tile: TileDraft): boolean {
         new Set(years).size === years.length
       )
     }
+    case 'estimateQuiz':
+      return tile.questions.every(q => Boolean(q.question.trim()) && parseHlNumber(q.answer) !== null)
   }
 }

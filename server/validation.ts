@@ -1,10 +1,11 @@
-import type { BeatColor, BoardBackgroundId, BoardDraft, BoardTileDraft, SimpleQuestion, StepByStepStep, TimelineEvent, YouTubeRef } from '../src/types/game.js'
+import type { BeatColor, BoardBackgroundId, BoardDraft, BoardTileDraft, EstimateQuizItem, SimpleQuestion, StepByStepStep, TimelineEvent, YouTubeRef } from '../src/types/game.js'
 import {
   BFB_MAX_WORDS,
   BOARD_CATEGORY_MAX,
   BOARD_CATEGORY_MIN,
   BOARD_TILE_COUNT,
   BOARD_TITLE_MAX,
+  ESTIMATE_QUIZ_COUNT,
   HL_MAX_ITEMS,
   HL_MIN_ITEMS,
   MAX_LABEL_TEXT,
@@ -27,7 +28,7 @@ const MAX_TITLE = BOARD_TITLE_MAX
 const MAX_DESCRIPTION = 300
 const MAX_CATEGORY_NAME = 60
 
-const TILE_TYPES = ['simple', 'tenable', 'multipleChoice', 'higherLower', 'beatForBeat', 'stepByStep', 'timeline'] as const
+const TILE_TYPES = ['simple', 'tenable', 'multipleChoice', 'higherLower', 'beatForBeat', 'stepByStep', 'timeline', 'estimateQuiz'] as const
 
 const BEAT_COLORS: readonly BeatColor[] = ['blue', 'red']
 
@@ -49,6 +50,8 @@ const MAX_ITEMS_BY_TYPE: Record<RichTileType, number> = {
   stepByStep: Math.max(TENABLE_ITEM_COUNT, HL_MAX_ITEMS),
   // timeline ignores `items`; its own array is `events`, checked below.
   timeline: Math.max(TENABLE_ITEM_COUNT, HL_MAX_ITEMS),
+  // estimateQuiz ignores `items`; its own array is `questions`, checked below.
+  estimateQuiz: Math.max(TENABLE_ITEM_COUNT, HL_MAX_ITEMS),
 }
 
 /** Same idea for `options`, which only `multipleChoice` actually uses. */
@@ -59,6 +62,7 @@ const MAX_OPTIONS_BY_TYPE: Record<RichTileType, number> = {
   beatForBeat: TENABLE_ITEM_COUNT,
   stepByStep: TENABLE_ITEM_COUNT,
   timeline: TENABLE_ITEM_COUNT,
+  estimateQuiz: TENABLE_ITEM_COUNT,
 }
 
 export type ValidationResult =
@@ -156,6 +160,11 @@ function richTileIsBlank(tile: Record<string, unknown>, type: RichTileType): boo
   if (Array.isArray(events)) {
     if (events.length > TIMELINE_EVENT_COUNT) return false
     if (events.some(event => itemHasContent(event))) return false
+  }
+  const questions: unknown = tile.questions
+  if (Array.isArray(questions)) {
+    if (questions.length > ESTIMATE_QUIZ_COUNT) return false
+    if (questions.some(q => !isPlainObject(q) || asText(q.question) || (q.answer !== undefined && q.answer !== null))) return false
   }
   return true
 }
@@ -448,6 +457,32 @@ function validateTile(rawTile: Record<string, unknown>, tileLabel: string): Boar
       events.push(event)
     }
     return { type: 'timeline', ...(title ? { title } : {}), events }
+  }
+
+  if (tileType === 'estimateQuiz') {
+    const title = asText(rawTile.title)
+    if (title.length > MAX_LABEL_TEXT) {
+      return `${tileLabel} title must be at most ${MAX_LABEL_TEXT} characters`
+    }
+    if (!Array.isArray(rawTile.questions) || rawTile.questions.length !== ESTIMATE_QUIZ_COUNT) {
+      return `${tileLabel} must contain exactly ${ESTIMATE_QUIZ_COUNT} questions`
+    }
+    const questions: EstimateQuizItem[] = []
+    for (let i = 0; i < rawTile.questions.length; i++) {
+      const raw: unknown = rawTile.questions[i]
+      if (!isPlainObject(raw)) return `${tileLabel} question ${i + 1} must be an object`
+      const question = asText(raw.question)
+      if (question.length === 0) return `${tileLabel} question ${i + 1} must not be empty`
+      if (question.length > MAX_TILE_TEXT) {
+        return `${tileLabel} question ${i + 1} must be at most ${MAX_TILE_TEXT} characters`
+      }
+      const answer: unknown = raw.answer
+      if (typeof answer !== 'number' || !Number.isFinite(answer)) {
+        return `${tileLabel} question ${i + 1} answer must be a finite number`
+      }
+      questions.push({ question, answer })
+    }
+    return { type: 'estimateQuiz', ...(title ? { title } : {}), questions }
   }
 
   if (tileType === 'beatForBeat') {

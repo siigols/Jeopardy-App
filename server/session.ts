@@ -1,4 +1,5 @@
 import type {
+  QuizPublicState,
   TeamInfo,
   TiebreakAnswer,
   TiebreakHostState,
@@ -241,4 +242,92 @@ export function tiebreakPhoneState(s: Session, teamIndex: number): TiebreakPhone
     correct: revealed ? tb.correct : null,
     answers: revealed ? toAnswers(tb) : null,
   }
+}
+
+// ── Spørrerunde ─────────────────────────────────────────────
+
+interface QuizRound {
+  id: number
+  count: number
+  current: number
+  question: string | null
+  /** answers[teamIndex][questionIndex] */
+  answers: (number | null)[][]
+  phase: 'collecting' | 'revealed'
+}
+
+const quizzes = new Map<string, QuizRound>()
+let nextQuizId = 1
+
+/** Starts a Spørrerunde, replacing any previous one. */
+export function startQuiz(code: string, count: number): boolean {
+  const s = sessions.get(code)
+  if (!s || !Number.isInteger(count) || count < 1 || count > 20) return false
+  quizzes.set(code, {
+    id: nextQuizId++,
+    count,
+    current: -1,
+    question: null,
+    answers: s.teams.map(() => Array.from({ length: count }, () => null)),
+    phase: 'collecting',
+  })
+  // Answers come in on the phones; nobody buzzes during a Spørrerunde.
+  s.questionOpen = false
+  s.buzzer = null
+  return true
+}
+
+export function showQuizQuestion(code: string, index: number, question: string): boolean {
+  const q = quizzes.get(code)
+  if (!q || q.phase !== 'collecting') return false
+  if (!Number.isInteger(index) || index < 0 || index >= q.count) return false
+  if (typeof question !== 'string') return false
+  q.current = index
+  q.question = question.slice(0, 500)
+  return true
+}
+
+/** Records an answer for the question currently shown. One answer per team per question. */
+export function submitQuiz(code: string, id: number, index: number, teamIndex: number, value: number): boolean {
+  const q = quizzes.get(code)
+  if (!q || q.id !== id || q.phase !== 'collecting' || q.current !== index) return false
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false
+  const row = q.answers[teamIndex]
+  if (!row || row[index] !== null) return false
+  row[index] = value
+  return true
+}
+
+export function revealQuiz(code: string): boolean {
+  const q = quizzes.get(code)
+  if (!q) return false
+  q.phase = 'revealed'
+  return true
+}
+
+export function endQuiz(code: string): void {
+  quizzes.delete(code)
+}
+
+/** What the whole room may see. Answers only leave the server after the reveal. */
+export function quizPublicState(code: string): QuizPublicState | null {
+  const q = quizzes.get(code)
+  if (!q) return null
+  const revealed = q.phase === 'revealed'
+  return {
+    id: q.id,
+    count: q.count,
+    current: q.current,
+    question: q.question,
+    submitted: q.current < 0 ? [] : q.answers.flatMap((row, i) => (row[q.current] !== null ? [i] : [])),
+    phase: q.phase,
+    answers: revealed ? q.answers.map(row => [...row]) : null,
+  }
+}
+
+/** One team's own answer to the question currently shown. */
+export function quizOwnValue(code: string, teamIndex: number): number | null {
+  const q = quizzes.get(code)
+  if (!q || q.current < 0) return null
+  return q.answers[teamIndex]?.[q.current] ?? null
 }
