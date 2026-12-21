@@ -45,13 +45,17 @@
 
 /*
  * The clip is audio only: the player is kept in the layout (browsers may refuse
- * to play media in an iframe they consider unrendered) but is one transparent
- * pixel that cannot be seen, focused or clicked.
+ * to play media in an iframe they consider unrendered) but is transparent,
+ * behind the page, and cannot be focused or clicked.
  */
 .player {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+  /* YouTube refuses to play embeds smaller than 200x200. */
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 200px;
+  height: 200px;
   border: 0;
   opacity: 0;
   pointer-events: none;

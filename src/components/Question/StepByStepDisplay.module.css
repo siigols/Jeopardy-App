@@ -95,9 +95,13 @@
 
 /* Offscreen rather than display:none, which browsers may refuse to play. */
 .player {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+  /* YouTube refuses to play embeds smaller than 200x200. */
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 200px;
+  height: 200px;
   border: 0;
   opacity: 0;
   pointer-events: none;
